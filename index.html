@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Seguimiento · DITALCAR</title>
+<link rel="icon" href="assets/isotipo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--rojo:#9D202F;--negro:#1E1E1E;--burdeos:#28090A;--crema:#FFFEF1;--arena:#CAC59D;--tierra:#B7997B;--borde:#D9D3B0;--suave:#F8F5E0;--texto2:#5C564A}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--crema);color:var(--negro);font:400 16px/1.55 Inter,system-ui,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:Montserrat,Inter,system-ui,sans-serif;font-weight:600;line-height:1.25;margin:0}
+header{padding:22px 20px 0}
+header img{height:34px;display:block;margin:0 auto}
+main{flex:1;width:100%;max-width:520px;margin:0 auto;padding:26px 20px 40px}
+h1{font-size:1.7rem;margin-bottom:6px}
+.sub{color:var(--texto2);margin:0 0 22px}
+.caja{background:var(--suave);border:1px solid var(--borde);border-radius:14px;padding:20px}
+label{display:block;font-weight:600;font-size:.9rem;margin:14px 0 6px}
+label:first-child{margin-top:0}
+input{width:100%;min-height:48px;border:1px solid var(--tierra);border-radius:10px;background:#fff;color:var(--negro);padding:0 14px;font:inherit;text-transform:uppercase;letter-spacing:.03em}
+input::placeholder{text-transform:none;letter-spacing:0;color:#9a9484}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--rojo);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;border:1px solid var(--rojo);background:var(--rojo);color:var(--crema);font:600 1rem Inter,sans-serif;cursor:pointer;width:100%;margin-top:18px}
+.btn:hover{background:#85192a}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.sec{background:transparent;color:var(--rojo);width:auto;min-height:40px;margin:0 0 14px;padding:0 14px}
+.error{margin-top:14px;padding:12px 14px;border-radius:10px;background:#fbe9e9;border:1px solid var(--rojo);color:#6d1520}
+.ayuda{color:var(--texto2);font-size:.9rem;margin:14px 0 0}
+.estado{background:var(--crema);border:1px solid var(--tierra);border-left:6px solid var(--rojo);border-radius:10px;padding:14px 16px;margin:16px 0}
+.estado h2{font-size:1.3rem;margin-bottom:6px}
+.estado p{margin:6px 0 0}
+.estado ul{margin:8px 0 0;padding-left:20px}
+.meta{color:var(--texto2);font-size:.92rem}
+ol.pasos{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+ol.pasos li{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--borde);border-radius:10px;background:var(--crema)}
+ol.pasos li::before{content:"";width:14px;height:14px;border:2px solid var(--negro);border-radius:50%;flex:none}
+ol.pasos li.hecho::before{background:var(--negro)}
+ol.pasos li.actual{border:2px solid var(--rojo);font-weight:600}
+ol.pasos li.actual::before{border-color:var(--rojo);background:var(--rojo)}
+ol.pasos small{color:var(--texto2);font-weight:400;margin-left:auto}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:0 0 6px}
+dt{color:var(--texto2)}dd{margin:0;font-weight:600;text-align:right}
+.aviso-atraso{padding:12px 14px;border-radius:10px;background:var(--burdeos);color:var(--crema);margin:12px 0}
+h3{font-size:1rem;margin:18px 0 8px}
+ul.lista{margin:0;padding-left:20px}
+footer{background:var(--burdeos);color:var(--crema);text-align:center;padding:18px 20px;font-size:.9rem}
+footer strong{font-family:Montserrat,sans-serif;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="assets/logo-sin-slogan.png" alt="DITALCAR"></header>
+
+<main>
+  <section id="v-buscar">
+    <h1>Sigue tu solicitud</h1>
+    <p class="sub">Ingresa el número de ticket y el código de seguimiento que te enviamos.</p>
+    <form class="caja" id="f" novalidate>
+      <label for="ticket">N° de ticket</label>
+      <input id="ticket" autocomplete="off" maxlength="20" placeholder="Por ejemplo, DEV-2026-003" required>
+      <label for="codigo">Código de seguimiento</label>
+      <input id="codigo" autocomplete="off" maxlength="12" placeholder="8 caracteres" required>
+      <button class="btn" type="submit" id="b">Ver mi solicitud</button>
+      <div class="error" id="err" role="alert" hidden></div>
+    </form>
+    <p class="ayuda">¿No tienes tu código? Pídelo a tu vendedor o por el mismo canal en que recibiste nuestros avisos.</p>
+  </section>
+
+  <section id="v-ticket" hidden>
+    <button class="btn sec" type="button" id="otro">← Consultar otro ticket</button>
+    <div id="tarjeta" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer><strong>Experiencia que te lleva lejos</strong></footer>
+
+<script>
+(function(){
+  // Dirección y clave PÚBLICA del proyecto. Esta página no puede leer ninguna tabla:
+  // solo llama a una función que entrega lo mínimo de un ticket si el código coincide.
+  const URL_SB = "https://gqkxcqhlfxaywweyysza.supabase.co";
+  const CLAVE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdxa3hjcWhsZnhheXd3ZXl5c3phIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE0MDU4NTMsImV4cCI6MjEwNjk4MTg1M30.Z5eXtgJYz28AeT6FR4PzQYDqiSn4TNjzsCDMxYkeRTo";
+
+  // Feriados de Chile 2026–2027 (se revisa cada año; misma lista que usa el equipo interno).
+  const FERIADOS = new Set([
+    "2026-01-01","2026-04-03","2026-04-04","2026-05-01","2026-05-21","2026-06-21","2026-06-29","2026-07-16","2026-08-15","2026-09-18","2026-09-19","2026-10-12","2026-10-31","2026-11-01","2026-12-08","2026-12-25",
+    "2027-01-01","2027-03-26","2027-03-27","2027-05-01","2027-05-21","2027-06-21","2027-06-28","2027-07-16","2027-08-15","2027-09-17","2027-09-18","2027-09-19","2027-10-11","2027-10-31","2027-11-01","2027-12-08","2027-12-25"
+  ]);
+  const TIPOS = { devolucion: "Devolución por anulación de venta" };
+  const DOCS = { d1:"Solicitud firmada", d2:"Cédula", d3:"Comprobantes de pago", d4:"Datos bancarios", d5:"Nota de venta o factura", d6:"Solicitud de nota de crédito", d7:"Estado con financiera", d8:"Definición del usado", d9:"Acta de devolución", d10:"Poder o autorización" };
+  const AVISOS = { dia0:"Confirmación de tu anulación", observado:"Solicitud de documento", pago:"Confirmación de pago", rojo:"Aviso de atraso" };
+
+  const $ = (s) => document.querySelector(s);
+  const pad = (n) => String(n).padStart(2, "0");
+  const fmtISO = (d) => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  const parseISO = (s) => { const p = String(s).slice(0,10).split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); };
+  const esISO = (s) => /^\d{4}-\d{2}-\d{2}/.test(String(s || ""));
+  const fmtFecha = (iso) => { if (!esISO(iso)) return "—"; const p = String(iso).slice(0,10).split("-"); return p[2] + "-" + p[1] + "-" + p[0]; };
+  const fmtFechaHora = (iso) => { const d = new Date(iso); return isNaN(d.getTime()) ? "—" : fmtISO(d).split("-").reverse().join("-") + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+  const fmtMonto = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : "$" + String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const esHabil = (d) => { const w = d.getDay(); return w !== 0 && w !== 6 && !FERIADOS.has(fmtISO(d)); };
+  function diasHabilesEntre(a0, b0){ const a = parseISO(a0), b = parseISO(b0); if (!(b > a)) return 0; let n = 0; const c = new Date(a); while (c < b){ c.setDate(c.getDate() + 1); if (esHabil(c)) n++; } return n; }
+  function sumarHabiles(a0, n){ const c = parseISO(a0); let k = 0; while (k < n){ c.setDate(c.getDate() + 1); if (esHabil(c)) k++; } return fmtISO(c); }
+
+  function h(tag, attrs, ...hijos){
+    const e = document.createElement(tag);
+    for (const k in (attrs || {})){ if (k === "text") e.textContent = attrs[k]; else if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); }
+    for (const x of hijos.flat()) if (x != null) e.append(x);
+    return e;
+  }
+
+  function tarjeta(t){
+    const cur = { "Registrado":0, "Enviado a Administración":0, "Observado":0, "En aprobación":2, "Aprobado":3, "Pagado":4 }[t.estado] ?? 0;
+    let titulo, detalle = [];
+    if (t.estado === "Observado"){
+      titulo = "Necesitamos un documento para continuar";
+      const pend = (t.faltantes || []).filter(d => DOCS[d]);
+      if (pend.length) detalle.push(h("ul", null, pend.map(d => h("li", { text: DOCS[d] }))));
+      else detalle.push(h("p", { text: "Recibimos los documentos pendientes y los estamos revisando." }));
+      detalle.push(h("p", { text: "Tu plazo sigue corriendo: no necesitas volver a ingresar la solicitud." }));
+    } else if (t.estado === "En aprobación"){ titulo = "Tus documentos están completos"; detalle.push(h("p", { text: "Estamos calculando y aprobando el monto de tu devolución." })); }
+    else if (t.estado === "Aprobado"){ titulo = "Tu devolución está aprobada"; detalle.push(h("p", { text: "Estamos preparando el pago." })); }
+    else if (t.estado === "Pagado"){
+      titulo = "Tu devolución fue pagada";
+      detalle.push(h("p", { text: t.pago && esISO(t.pago.fecha) ? "Fecha de pago: " + fmtFecha(t.pago.fecha) + (t.pago.medio ? ". Medio: " + t.pago.medio + "." : ".") : "Tu devolución fue pagada." }), h("p", { text: "Te enviamos el comprobante por escrito." }));
+    } else { titulo = "Recibimos tu solicitud"; detalle.push(h("p", { text: "Estamos reuniendo y revisando los documentos de tu devolución." })); }
+
+    const pasos = ["Solicitud recibida", "Documentos revisados", "Devolución aprobada", "Pago realizado"];
+    const conFecha = esISO(t.dia0);
+    const limite = conFecha ? sumarHabiles(t.dia0, 10) : null;
+    const abierto = t.estado !== "Pagado";
+    const atrasado = conFecha && abierto && diasHabilesEntre(t.dia0, fmtISO(new Date())) > 10;
+    const avisos = (t.avisos || []).filter(a => AVISOS[a.tipo]).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+
+    return h("article", { class: "caja", "aria-label": "Ticket " + t.numero },
+      h("h1", { text: "Ticket " + t.numero }),
+      h("p", { class: "meta", text: [TIPOS[t.tipo] || TIPOS.devolucion, [t.local, t.marca].filter(Boolean).join(" · ")].filter(Boolean).join(" — ") }),
+      t.nombre ? h("p", { class: "meta", text: "Hola, " + t.nombre + "." }) : null,
+      h("section", { class: "estado" }, h("h2", { text: titulo }), detalle),
+      h("ol", { class: "pasos", "aria-label": "Avance" }, pasos.map((p, i) => {
+        const est = i < cur ? "hecho" : i === cur ? "en curso" : "pendiente";
+        return h("li", { class: est === "en curso" ? "actual" : est === "hecho" ? "hecho" : "" }, h("span", { text: p }), h("small", { text: est }));
+      })),
+      h("dl", null,
+        h("dt", { text: "Fecha de tu solicitud" }), h("dd", { text: fmtFecha(t.dia0) }),
+        h("dt", { text: "Fecha compromiso de pago" }), h("dd", { text: fmtFecha(limite) }),
+        h("dt", { text: t.montoCalculado != null ? "Monto a devolver" : "Monto informado" }), h("dd", { text: fmtMonto(t.montoCalculado != null ? t.montoCalculado : t.montoInformado) })),
+      t.montoCalculado == null ? h("p", { class: "meta", text: "El monto se confirma al revisar tus pagos." }) : null,
+      atrasado ? h("div", { class: "aviso-atraso", role: "status", text: "Estamos atrasados respecto de la fecha comprometida. Te pedimos disculpas: te contactaremos para informarte la nueva fecha." })
+               : (abierto ? h("p", { class: "meta", text: "Nos comprometemos a pagar a más tardar en la fecha compromiso." }) : null),
+      h("h3", { text: "Avisos que te hemos enviado" }),
+      avisos.length ? h("ul", { class: "lista" }, avisos.map(a => h("li", { text: AVISOS[a.tipo] + " · " + fmtFechaHora(a.ts) }))) : h("p", { class: "meta", text: "Aún no registramos avisos enviados." }),
+      h("p", { class: "meta", style: "margin-top:16px", text: "Última actualización: " + fmtFechaHora(t.actualizado) }),
+      h("p", { class: "meta", text: "Si tienes dudas, escríbenos por el mismo canal en que recibiste nuestros avisos." }));
+  }
+
+  const err = (t) => { const e = $("#err"); e.textContent = t || ""; e.hidden = !t; };
+
+  $("#f").addEventListener("submit", async (ev) => {
+    ev.preventDefault(); err("");
+    const numero = $("#ticket").value.trim(), codigo = $("#codigo").value.trim();
+    if (!numero || !codigo) return err("Escribe tu número de ticket y tu código de seguimiento.");
+    const b = $("#b"); b.disabled = true;
+    try {
+      const r = await fetch(URL_SB + "/rest/v1/rpc/dito_seg_consultar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: CLAVE, Authorization: "Bearer " + CLAVE },
+        body: JSON.stringify({ p_numero: numero, p_codigo: codigo })
+      });
+      const j = r.ok ? await r.json() : null;
+      if (j && j.ticket){
+        $("#tarjeta").replaceChildren(tarjeta(j.ticket));
+        $("#v-buscar").hidden = true; $("#v-ticket").hidden = false; $("#codigo").value = ""; window.scrollTo(0, 0);
+      } else if (j && j.error === "espera") err("Hubo varios intentos fallidos con este ticket. Espera 15 minutos y vuelve a intentarlo.");
+      else if (j && j.error === "no") err("No encontramos un ticket con ese número y código. Revisa los datos que te enviamos.");
+      else err("No pudimos consultar en este momento. Inténtalo de nuevo en unos minutos.");
+    } catch(e){ err("No pudimos consultar en este momento. Revisa tu conexión e inténtalo de nuevo."); }
+    finally { b.disabled = false; }
+  });
+
+  $("#otro").addEventListener("click", () => { $("#tarjeta").replaceChildren(); $("#v-ticket").hidden = true; $("#v-buscar").hidden = false; $("#ticket").focus(); });
+
+  // Enlace con el ticket ya escrito (?t=DEV-2026-003). El código nunca viaja en la dirección.
+  const t = new URLSearchParams(location.search).get("t");
+  if (t && /^[A-Za-z0-9-]{1,20}$/.test(t)){ $("#ticket").value = t.toUpperCase(); $("#codigo").focus(); }
+})();
+</script>
+</body>
+</html>
