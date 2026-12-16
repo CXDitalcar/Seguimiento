@@ -59,16 +59,14 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
 <main>
   <section id="v-buscar">
     <h1>Sigue tu solicitud</h1>
-    <p class="sub">Ingresa el número de ticket y el código de seguimiento que te enviamos.</p>
+    <p class="sub">Ingresa el número de ticket que te enviamos.</p>
     <form class="caja" id="f" novalidate>
       <label for="ticket">N° de ticket</label>
-      <input id="ticket" autocomplete="off" maxlength="20" placeholder="Por ejemplo, DEV-2026-003" required>
-      <label for="codigo">Código de seguimiento</label>
-      <input id="codigo" autocomplete="off" maxlength="12" placeholder="8 caracteres" required>
+      <input id="ticket" autocomplete="off" maxlength="24" placeholder="Por ejemplo, DEV-2026-K7M4-X9Q2" required>
       <button class="btn" type="submit" id="b">Ver mi solicitud</button>
       <div class="error" id="err" role="alert" hidden></div>
     </form>
-    <p class="ayuda">¿No tienes tu código? Pídelo a tu vendedor o por el mismo canal en que recibiste nuestros avisos.</p>
+    <p class="ayuda">¿No tienes tu número de ticket? Pídelo a tu vendedor o por el mismo canal en que recibiste nuestros avisos.</p>
   </section>
 
   <section id="v-ticket" hidden>
@@ -163,21 +161,21 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
 
   $("#f").addEventListener("submit", async (ev) => {
     ev.preventDefault(); err("");
-    const numero = $("#ticket").value.trim(), codigo = $("#codigo").value.trim();
-    if (!numero || !codigo) return err("Escribe tu número de ticket y tu código de seguimiento.");
+    const numero = $("#ticket").value.trim();
+    if (!numero) return err("Escribe tu número de ticket.");
     const b = $("#b"); b.disabled = true;
     try {
       const r = await fetch(URL_SB + "/rest/v1/rpc/dito_seg_consultar", {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: CLAVE, Authorization: "Bearer " + CLAVE },
-        body: JSON.stringify({ p_numero: numero, p_codigo: codigo })
+        body: JSON.stringify({ p_numero: numero })
       });
       const j = r.ok ? await r.json() : null;
       if (j && j.ticket){
         $("#tarjeta").replaceChildren(tarjeta(j.ticket));
-        $("#v-buscar").hidden = true; $("#v-ticket").hidden = false; $("#codigo").value = ""; window.scrollTo(0, 0);
-      } else if (j && j.error === "espera") err("Hubo varios intentos fallidos con este ticket. Espera 15 minutos y vuelve a intentarlo.");
-      else if (j && j.error === "no") err("No encontramos un ticket con ese número y código. Revisa los datos que te enviamos.");
+        $("#v-buscar").hidden = true; $("#v-ticket").hidden = false; window.scrollTo(0, 0);
+      } else if (j && j.error === "espera") err("Hubo varios intentos fallidos. Espera 15 minutos y vuelve a intentarlo.");
+      else if (j && j.error === "no") err("No encontramos un ticket con ese número. Revisa el número que te enviamos.");
       else err("No pudimos consultar en este momento. Inténtalo de nuevo en unos minutos.");
     } catch(e){ err("No pudimos consultar en este momento. Revisa tu conexión e inténtalo de nuevo."); }
     finally { b.disabled = false; }
@@ -185,9 +183,9 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
 
   $("#otro").addEventListener("click", () => { $("#tarjeta").replaceChildren(); $("#v-ticket").hidden = true; $("#v-buscar").hidden = false; $("#ticket").focus(); });
 
-  // Enlace con el ticket ya escrito (?t=DEV-2026-003). El código nunca viaja en la dirección.
+  // Enlace con el ticket ya escrito (?t=DEV-2026-K7M4-X9Q2): consulta de inmediato.
   const t = new URLSearchParams(location.search).get("t");
-  if (t && /^[A-Za-z0-9-]{1,20}$/.test(t)){ $("#ticket").value = t.toUpperCase(); $("#codigo").focus(); }
+  if (t && /^[A-Za-z0-9-]{1,24}$/.test(t)){ $("#ticket").value = t.toUpperCase(); $("#f").requestSubmit(); }
 })();
 </script>
 </body>
