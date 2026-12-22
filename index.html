@@ -102,7 +102,6 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
   const esISO = (s) => /^\d{4}-\d{2}-\d{2}/.test(String(s || ""));
   const fmtFecha = (iso) => { if (!esISO(iso)) return "—"; const p = String(iso).slice(0,10).split("-"); return p[2] + "-" + p[1] + "-" + p[0]; };
   const fmtFechaHora = (iso) => { const d = new Date(iso); return isNaN(d.getTime()) ? "—" : fmtISO(d).split("-").reverse().join("-") + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
-  const fmtMonto = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : "$" + String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   const esHabil = (d) => { const w = d.getDay(); return w !== 0 && w !== 6 && !FERIADOS.has(fmtISO(d)); };
   function diasHabilesEntre(a0, b0){ const a = parseISO(a0), b = parseISO(b0); if (!(b > a)) return 0; let n = 0; const c = new Date(a); while (c < b){ c.setDate(c.getDate() + 1); if (esHabil(c)) n++; } return n; }
   function sumarHabiles(a0, n){ const c = parseISO(a0); let k = 0; while (k < n){ c.setDate(c.getDate() + 1); if (esHabil(c)) k++; } return fmtISO(c); }
@@ -127,7 +126,7 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
       else detalle.push(h("p", { text: "Recibimos los documentos pendientes y los estamos revisando." }));
       detalle.push(h("p", { text: "Tu plazo sigue corriendo: no necesitas volver a ingresar la solicitud." }));
     } else if (t.estado === "Enviado a Administración"){ titulo = "Estamos revisando tus documentos"; detalle.push(h("p", { text: "Tu solicitud ya está en Administración. Te avisaremos si falta algo." })); }
-    else if (t.estado === "En aprobación"){ titulo = "Tus documentos están completos"; detalle.push(h("p", { text: "Estamos calculando y aprobando el monto de tu devolución." })); }
+    else if (t.estado === "En aprobación"){ titulo = "Tus documentos están completos"; detalle.push(h("p", { text: "Tu devolución está en aprobación." })); }
     else if (t.estado === "Aprobado"){ titulo = "Tu devolución está aprobada"; detalle.push(h("p", { text: "Estamos preparando el pago." })); }
     else if (t.estado === "Pagado"){
       titulo = "Tu devolución fue pagada";
@@ -157,11 +156,9 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
       })),
       h("dl", null,
         h("dt", { text: "Fecha de firma de tu solicitud" }), h("dd", { text: fmtFecha(t.dia0) }),
-        h("dt", { text: "Fecha compromiso de pago" }), h("dd", { text: fmtFecha(limite) }),
-        h("dt", { text: t.montoCalculado != null ? "Monto a devolver" : "Monto informado" }), h("dd", { text: fmtMonto(t.montoCalculado != null ? t.montoCalculado : t.montoInformado) })),
-      t.montoCalculado == null ? h("p", { class: "meta", text: "El monto se confirma al revisar tus pagos." }) : null,
-      atrasado ? h("div", { class: "aviso-atraso", role: "status", text: "Estamos atrasados respecto de la fecha comprometida. Te pedimos disculpas: te contactaremos para informarte la nueva fecha." })
-               : (abierto ? h("p", { class: "meta", text: "Nos comprometemos a pagar a más tardar en la fecha compromiso." }) : null),
+        h("dt", { text: "Plazo de pago" }), h("dd", { id: "plazo", text: "10 días hábiles desde la firma de tu solicitud (hasta el " + fmtFecha(limite) + ")" })),
+      atrasado ? h("div", { class: "aviso-atraso", role: "status", text: "Estamos atrasados respecto del plazo de pago. Te pedimos disculpas: te contactaremos para informarte la nueva fecha." })
+               : (abierto ? h("p", { class: "meta", text: "Pagamos tu devolución dentro de ese plazo." }) : null),
       h("h3", { text: "Avisos que te hemos enviado" }),
       avisos.length ? h("ul", { class: "lista" }, avisos.map(a => h("li", { text: AVISOS[a.tipo] + " · " + fmtFechaHora(a.ts) }))) : h("p", { class: "meta", text: "Aún no registramos avisos enviados." }),
       h("p", { class: "meta", style: "margin-top:16px", text: "Última actualización: " + fmtFechaHora(t.actualizado) }),
@@ -178,13 +175,13 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
     if (!m) return null;
     const hace = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d; };
     const ts = (n) => hace(n).toISOString();
-    const base = { numero: "DEV-2026-DEMO-000" + m[1], tipo: "devolucion", local: "Local de ejemplo", marca: "Marca", nombre: "Camila", montoInformado: 1500000, montoCalculado: null, pago: null, faltantes: [], actualizado: ts(0) };
+    const base = { numero: "DEV-2026-DEMO-000" + m[1], tipo: "devolucion", local: "Local de ejemplo", marca: "Marca", nombre: "Camila", pago: null, faltantes: [], actualizado: ts(0) };
     const casos = {
       1: { estado: "Registrado", dia0: fmtISO(hace(1)), avisos: [{ tipo: "dia0", ts: ts(1) }] },
       2: { estado: "Observado", dia0: fmtISO(hace(4)), faltantes: ["d3", "d4"], avisos: [{ tipo: "dia0", ts: ts(4) }, { tipo: "observado", ts: ts(2) }] },
       3: { estado: "En aprobación", dia0: fmtISO(hace(6)), avisos: [{ tipo: "dia0", ts: ts(6) }] },
-      4: { estado: "Aprobado", dia0: fmtISO(hace(8)), montoCalculado: 1480000, avisos: [{ tipo: "dia0", ts: ts(8) }] },
-      5: { estado: "Pagado", dia0: fmtISO(hace(12)), montoCalculado: 1480000, pago: { fecha: fmtISO(hace(1)), medio: "Transferencia" }, avisos: [{ tipo: "dia0", ts: ts(12) }, { tipo: "pago", ts: ts(1) }] },
+      4: { estado: "Aprobado", dia0: fmtISO(hace(8)), avisos: [{ tipo: "dia0", ts: ts(8) }] },
+      5: { estado: "Pagado", dia0: fmtISO(hace(12)), pago: { fecha: fmtISO(hace(1)), medio: "Transferencia" }, avisos: [{ tipo: "dia0", ts: ts(12) }, { tipo: "pago", ts: ts(1) }] },
       6: { estado: "En aprobación", dia0: fmtISO(hace(24)), avisos: [{ tipo: "dia0", ts: ts(24) }, { tipo: "rojo", ts: ts(3) }] },
       7: { estado: "En aprobación", tipo: "vuelto", dia0: fmtISO(hace(3)), pendientes: ["informe", "acta", "poder"], avisos: [{ tipo: "dia0", ts: ts(3) }] }
     };
