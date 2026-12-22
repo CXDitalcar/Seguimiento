@@ -115,12 +115,15 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
   }
 
   function tarjeta(t){
+    // Nombres de los documentos: los que configuran los administradores (si la base los envía) o los de partida.
+    const N = (t.nombres && typeof t.nombres === "object") ? t.nombres : {};
+    const nomDoc = (k) => String(N[k] || DOCS[k] || PENDIENTES[k] || "").slice(0, 120);
     const cur = { "Registrado":0, "Enviado a Administración":1, "Observado":1, "En aprobación":2, "Aprobado":3, "Pagado":4 }[t.estado] ?? 0;
     let titulo, detalle = [];
     if (t.estado === "Observado"){
       titulo = "Necesitamos un documento para continuar";
-      const pend = (t.faltantes || []).filter(d => DOCS[d]);
-      if (pend.length) detalle.push(h("ul", null, pend.map(d => h("li", { text: DOCS[d] }))));
+      const pend = (t.faltantes || []).filter(d => nomDoc(d));
+      if (pend.length) detalle.push(h("ul", null, pend.map(d => h("li", { text: nomDoc(d) }))));
       else detalle.push(h("p", { text: "Recibimos los documentos pendientes y los estamos revisando." }));
       detalle.push(h("p", { text: "Tu plazo sigue corriendo: no necesitas volver a ingresar la solicitud." }));
     } else if (t.estado === "Enviado a Administración"){ titulo = "Estamos revisando tus documentos"; detalle.push(h("p", { text: "Tu solicitud ya está en Administración. Te avisaremos si falta algo." })); }
@@ -136,7 +139,7 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
     const limite = conFecha ? sumarHabiles(t.dia0, 10) : null;
     const abierto = t.estado !== "Pagado";
     // Lo que falta de las condiciones del caso (la función antigua no lo envía: entonces no se muestra nada).
-    const pendInfo = abierto ? (Array.isArray(t.pendientes) ? t.pendientes : []).filter(k => PENDIENTES[k]) : [];
+    const pendInfo = abierto ? (Array.isArray(t.pendientes) ? t.pendientes : []).filter(k => nomDoc(k)) : [];
     const atrasado = conFecha && abierto && diasHabilesEntre(t.dia0, fmtISO(new Date())) > 10;
     const avisos = (t.avisos || []).filter(a => AVISOS[a.tipo]).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
 
@@ -146,7 +149,7 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
       t.nombre ? h("p", { class: "meta", text: "Hola, " + t.nombre + "." }) : null,
       h("section", { class: "estado" }, h("h2", { text: titulo }), detalle),
       pendInfo.length ? h("section", { class: "estado", id: "pendiente-info" }, h("h2", { text: "Nos falta información para poder pagar" }),
-        h("ul", null, pendInfo.map(k => h("li", { text: PENDIENTES[k] }))),
+        h("ul", null, pendInfo.map(k => h("li", { text: nomDoc(k) }))),
         h("p", { text: "Tu plazo sigue corriendo. El local donde hiciste tu compra te ayudará a completarla." })) : null,
       h("ol", { class: "pasos", "aria-label": "Avance" }, pasos.map((p, i) => {
         const est = i < cur ? "hecho" : i === cur ? "en curso" : "pendiente";
