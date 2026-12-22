@@ -156,7 +156,7 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
       })),
       h("dl", null,
         h("dt", { text: "Fecha de firma de tu solicitud" }), h("dd", { text: fmtFecha(t.dia0) }),
-        h("dt", { text: "Plazo de pago" }), h("dd", { id: "plazo", text: "10 días hábiles desde la firma de tu solicitud (hasta el " + fmtFecha(limite) + ")" })),
+        h("dt", { text: "Plazo de pago" }), h("dd", { id: "plazo", text: "10 días hábiles desde la firma de tu solicitud" + (limite ? " (hasta el " + fmtFecha(limite) + ")" : "") })),
       atrasado ? h("div", { class: "aviso-atraso", role: "status", text: "Estamos atrasados respecto del plazo de pago. Te pedimos disculpas: te contactaremos para informarte la nueva fecha." })
                : (abierto ? h("p", { class: "meta", text: "Pagamos tu devolución dentro de ese plazo." }) : null),
       h("h3", { text: "Avisos que te hemos enviado" }),
