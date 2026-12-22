@@ -66,7 +66,7 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
       <button class="btn" type="submit" id="b">Ver mi solicitud</button>
       <div class="error" id="err" role="alert" hidden></div>
     </form>
-    <p class="ayuda">¿No tienes tu número de ticket? Pídelo a tu vendedor o por el mismo canal en que recibiste nuestros avisos.</p>
+    <p class="ayuda">¿No tienes tu número de ticket? Pídelo a tu vendedor o a la sucursal.</p>
   </section>
 
   <section id="v-ticket" hidden>
@@ -90,10 +90,9 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
     "2027-01-01","2027-03-26","2027-03-27","2027-05-01","2027-05-21","2027-06-21","2027-06-28","2027-07-16","2027-08-15","2027-09-17","2027-09-18","2027-09-19","2027-10-11","2027-10-31","2027-11-01","2027-12-08","2027-12-25"
   ]);
   const TIPOS = { devolucion: "Devolución por anulación de venta", vuelto: "Devolución por vuelto" };
-  // Documentos de las condiciones del caso (los sube el local). Solo se muestran si faltan.
-  const PENDIENTES = { informe: "Informe de revisión del vehículo", acta: "Acta de devolución del vehículo", poder: "Poder simple firmado por el titular de la compra" };
-  const DOCS = { d1:"Solicitud firmada", d2:"Cédula", d3:"Comprobantes de pago", d4:"Datos bancarios", d5:"Nota de venta o factura", d6:"Solicitud de nota de crédito", d7:"Estado con financiera", d8:"Definición del usado", d9:"Acta de devolución", d10:"Poder o autorización" };
-  const AVISOS = { dia0:"Confirmación de tu solicitud", observado:"Solicitud de documento", aprobacion:"Documentos completos", aprobado:"Devolución aprobada", pago:"Confirmación de pago", rojo:"Aviso de atraso" };
+  // El cliente ve solo cuatro estados. Lo interno (documentos, observaciones, cálculo) lo gestiona el local.
+  const PASOS = ["Solicitado", "En proceso", "Aprobado", "Depositado"];
+  const PASO_DE = { "Registrado":0, "Enviado a Administración":1, "Observado":1, "En aprobación":1, "Aprobado":2, "Pagado":3 };
 
   const $ = (s) => document.querySelector(s);
   const pad = (n) => String(n).padStart(2, "0");
@@ -101,9 +100,7 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
   const parseISO = (s) => { const p = String(s).slice(0,10).split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); };
   const esISO = (s) => /^\d{4}-\d{2}-\d{2}/.test(String(s || ""));
   const fmtFecha = (iso) => { if (!esISO(iso)) return "—"; const p = String(iso).slice(0,10).split("-"); return p[2] + "-" + p[1] + "-" + p[0]; };
-  const fmtFechaHora = (iso) => { const d = new Date(iso); return isNaN(d.getTime()) ? "—" : fmtISO(d).split("-").reverse().join("-") + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
   const esHabil = (d) => { const w = d.getDay(); return w !== 0 && w !== 6 && !FERIADOS.has(fmtISO(d)); };
-  function diasHabilesEntre(a0, b0){ const a = parseISO(a0), b = parseISO(b0); if (!(b > a)) return 0; let n = 0; const c = new Date(a); while (c < b){ c.setDate(c.getDate() + 1); if (esHabil(c)) n++; } return n; }
   function sumarHabiles(a0, n){ const c = parseISO(a0); let k = 0; while (k < n){ c.setDate(c.getDate() + 1); if (esHabil(c)) k++; } return fmtISO(c); }
 
   function h(tag, attrs, ...hijos){
@@ -114,55 +111,20 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
   }
 
   function tarjeta(t){
-    // Nombres de los documentos: los que configuran los administradores (si la base los envía) o los de partida.
-    const N = (t.nombres && typeof t.nombres === "object") ? t.nombres : {};
-    const nomDoc = (k) => String(N[k] || DOCS[k] || PENDIENTES[k] || "").slice(0, 120);
-    const cur = { "Registrado":0, "Enviado a Administración":1, "Observado":1, "En aprobación":2, "Aprobado":3, "Pagado":4 }[t.estado] ?? 0;
-    let titulo, detalle = [];
-    if (t.estado === "Observado"){
-      titulo = "Necesitamos un documento para continuar";
-      const pend = (t.faltantes || []).filter(d => nomDoc(d));
-      if (pend.length) detalle.push(h("ul", null, pend.map(d => h("li", { text: nomDoc(d) }))));
-      else detalle.push(h("p", { text: "Recibimos los documentos pendientes y los estamos revisando." }));
-      detalle.push(h("p", { text: "Tu plazo sigue corriendo: no necesitas volver a ingresar la solicitud." }));
-    } else if (t.estado === "Enviado a Administración"){ titulo = "Estamos revisando tus documentos"; detalle.push(h("p", { text: "Tu solicitud ya está en Administración. Te avisaremos si falta algo." })); }
-    else if (t.estado === "En aprobación"){ titulo = "Tus documentos están completos"; detalle.push(h("p", { text: "Tu devolución está en aprobación." })); }
-    else if (t.estado === "Aprobado"){ titulo = "Tu devolución está aprobada"; detalle.push(h("p", { text: "Estamos preparando el pago." })); }
-    else if (t.estado === "Pagado"){
-      titulo = "Tu devolución fue pagada";
-      detalle.push(h("p", { text: t.pago && esISO(t.pago.fecha) ? "Fecha de pago: " + fmtFecha(t.pago.fecha) + (t.pago.medio ? ". Medio: " + t.pago.medio + "." : ".") : "Tu devolución fue pagada." }), h("p", { text: "Te enviamos el comprobante por escrito." }));
-    } else { titulo = "Recibimos tu solicitud"; detalle.push(h("p", { text: "Estamos reuniendo y revisando los documentos de tu devolución." })); }
-
-    const pasos = ["Solicitud recibida", "Documentos revisados", "Devolución aprobada", "Pago realizado"];
-    const conFecha = esISO(t.dia0);
-    const limite = conFecha ? sumarHabiles(t.dia0, 10) : null;
-    const abierto = t.estado !== "Pagado";
-    // Lo que falta de las condiciones del caso (la función antigua no lo envía: entonces no se muestra nada).
-    const pendInfo = abierto ? (Array.isArray(t.pendientes) ? t.pendientes : []).filter(k => nomDoc(k)) : [];
-    const atrasado = conFecha && abierto && diasHabilesEntre(t.dia0, fmtISO(new Date())) > 10;
-    const avisos = (t.avisos || []).filter(a => AVISOS[a.tipo]).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
-
+    const cur = PASO_DE[t.estado] ?? 0, fin = cur === PASOS.length - 1;
+    const limite = esISO(t.dia0) ? sumarHabiles(t.dia0, 10) : null;
     return h("article", { class: "caja", "aria-label": "Ticket " + t.numero },
       h("h1", { text: "Ticket " + t.numero }),
       h("p", { class: "meta", text: [TIPOS[t.tipo] || TIPOS.devolucion, [t.local, t.marca].filter(Boolean).join(" · ")].filter(Boolean).join(" — ") }),
       t.nombre ? h("p", { class: "meta", text: "Hola, " + t.nombre + "." }) : null,
-      h("section", { class: "estado" }, h("h2", { text: titulo }), detalle),
-      pendInfo.length ? h("section", { class: "estado", id: "pendiente-info" }, h("h2", { text: "Nos falta información para poder pagar" }),
-        h("ul", null, pendInfo.map(k => h("li", { text: nomDoc(k) }))),
-        h("p", { text: "Tu plazo sigue corriendo. El local donde hiciste tu compra te ayudará a completarla." })) : null,
-      h("ol", { class: "pasos", "aria-label": "Avance" }, pasos.map((p, i) => {
-        const est = i < cur ? "hecho" : i === cur ? "en curso" : "pendiente";
+      h("section", { class: "estado" }, h("h2", { id: "estado", text: PASOS[cur] })),
+      h("ol", { class: "pasos", "aria-label": "Avance" }, PASOS.map((p, i) => {
+        const est = (i < cur || fin) ? "hecho" : i === cur ? "en curso" : "pendiente";
         return h("li", { class: est === "en curso" ? "actual" : est === "hecho" ? "hecho" : "" }, h("span", { text: p }), h("small", { text: est }));
       })),
       h("dl", null,
-        h("dt", { text: "Fecha de firma de tu solicitud" }), h("dd", { text: fmtFecha(t.dia0) }),
         h("dt", { text: "Plazo de pago" }), h("dd", { id: "plazo", text: "10 días hábiles desde la firma de tu solicitud" + (limite ? " (hasta el " + fmtFecha(limite) + ")" : "") })),
-      atrasado ? h("div", { class: "aviso-atraso", role: "status", text: "Estamos atrasados respecto del plazo de pago. Te pedimos disculpas: te contactaremos para informarte la nueva fecha." })
-               : (abierto ? h("p", { class: "meta", text: "Pagamos tu devolución dentro de ese plazo." }) : null),
-      h("h3", { text: "Avisos que te hemos enviado" }),
-      avisos.length ? h("ul", { class: "lista" }, avisos.map(a => h("li", { text: AVISOS[a.tipo] + " · " + fmtFechaHora(a.ts) }))) : h("p", { class: "meta", text: "Aún no registramos avisos enviados." }),
-      h("p", { class: "meta", style: "margin-top:16px", text: "Última actualización: " + fmtFechaHora(t.actualizado) }),
-      h("p", { class: "meta", text: "Si tienes dudas, escríbenos por el mismo canal en que recibiste nuestros avisos." }),
+      h("p", { class: "meta", id: "contacto", style: "margin-top:16px", text: "Puedes revisar el avance aquí con tu N° de ticket. Si tienes dudas, contacta a tu vendedor o a la sucursal." }),
       t.nv ? h("p", { class: "meta", id: "nv", style: "font-size:.75rem;opacity:.7;margin-top:10px", text: "NV " + String(t.nv).slice(0, 30) }) : null);
   }
 
@@ -174,16 +136,15 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
     const m = /^2026DEMO000([1-7])$/.exec(k);
     if (!m) return null;
     const hace = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d; };
-    const ts = (n) => hace(n).toISOString();
-    const base = { numero: "DEV-2026-DEMO-000" + m[1], tipo: "devolucion", local: "Local de ejemplo", marca: "Marca", nombre: "Camila", pago: null, faltantes: [], actualizado: ts(0) };
+    const base = { numero: "DEV-2026-DEMO-000" + m[1], tipo: "devolucion", local: "Local de ejemplo", marca: "Marca", nombre: "Camila" };
     const casos = {
-      1: { estado: "Registrado", dia0: fmtISO(hace(1)), avisos: [{ tipo: "dia0", ts: ts(1) }] },
-      2: { estado: "Observado", dia0: fmtISO(hace(4)), faltantes: ["d3", "d4"], avisos: [{ tipo: "dia0", ts: ts(4) }, { tipo: "observado", ts: ts(2) }] },
-      3: { estado: "En aprobación", dia0: fmtISO(hace(6)), avisos: [{ tipo: "dia0", ts: ts(6) }] },
-      4: { estado: "Aprobado", dia0: fmtISO(hace(8)), avisos: [{ tipo: "dia0", ts: ts(8) }] },
-      5: { estado: "Pagado", dia0: fmtISO(hace(12)), pago: { fecha: fmtISO(hace(1)), medio: "Transferencia" }, avisos: [{ tipo: "dia0", ts: ts(12) }, { tipo: "pago", ts: ts(1) }] },
-      6: { estado: "En aprobación", dia0: fmtISO(hace(24)), avisos: [{ tipo: "dia0", ts: ts(24) }, { tipo: "rojo", ts: ts(3) }] },
-      7: { estado: "En aprobación", tipo: "vuelto", dia0: fmtISO(hace(3)), pendientes: ["informe", "acta", "poder"], avisos: [{ tipo: "dia0", ts: ts(3) }] }
+      1: { estado: "Registrado", dia0: fmtISO(hace(1)) },
+      2: { estado: "Observado", dia0: fmtISO(hace(4)) },
+      3: { estado: "En aprobación", dia0: fmtISO(hace(6)) },
+      4: { estado: "Aprobado", dia0: fmtISO(hace(8)) },
+      5: { estado: "Pagado", dia0: fmtISO(hace(12)) },
+      6: { estado: "Enviado a Administración", dia0: fmtISO(hace(2)) },
+      7: { estado: "En aprobación", tipo: "vuelto", dia0: fmtISO(hace(3)) }
     };
     return Object.assign(base, casos[m[1]]);
   }
