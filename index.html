@@ -101,6 +101,7 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
   const esISO = (s) => /^\d{4}-\d{2}-\d{2}/.test(String(s || ""));
   const fmtFecha = (iso) => { if (!esISO(iso)) return "—"; const p = String(iso).slice(0,10).split("-"); return p[2] + "-" + p[1] + "-" + p[0]; };
   const esHabil = (d) => { const w = d.getDay(); return w !== 0 && w !== 6 && !FERIADOS.has(fmtISO(d)); };
+  const PLAZO = 15;   // días hábiles que se informan al cliente
   function sumarHabiles(a0, n){ const c = parseISO(a0); let k = 0; while (k < n){ c.setDate(c.getDate() + 1); if (esHabil(c)) k++; } return fmtISO(c); }
 
   function h(tag, attrs, ...hijos){
@@ -112,7 +113,7 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
 
   function tarjeta(t){
     const cur = PASO_DE[t.estado] ?? 0, fin = cur === PASOS.length - 1;
-    const limite = esISO(t.dia0) ? sumarHabiles(t.dia0, 10) : null;
+    const limite = esISO(t.dia0) ? sumarHabiles(t.dia0, PLAZO) : null;
     return h("article", { class: "caja", "aria-label": "Ticket " + t.numero },
       h("h1", { text: "Ticket " + t.numero }),
       h("p", { class: "meta", text: [TIPOS[t.tipo] || TIPOS.devolucion, [t.local, t.marca].filter(Boolean).join(" · ")].filter(Boolean).join(" — ") }),
@@ -123,7 +124,7 @@ footer strong{font-family:Montserrat,sans-serif;font-weight:600}
         return h("li", { class: est === "en curso" ? "actual" : est === "hecho" ? "hecho" : "" }, h("span", { text: p }), h("small", { text: est }));
       })),
       h("dl", null,
-        h("dt", { text: "Plazo de pago" }), h("dd", { id: "plazo", text: "10 días hábiles desde la firma de tu solicitud" + (limite ? " (hasta el " + fmtFecha(limite) + ")" : "") })),
+        h("dt", { text: "Plazo de pago" }), h("dd", { id: "plazo", text: PLAZO + " días hábiles desde la firma de tu solicitud" + (limite ? " (hasta el " + fmtFecha(limite) + ")" : "") })),
       h("p", { class: "meta", id: "contacto", style: "margin-top:16px", text: "Puedes revisar el avance aquí con tu N° de ticket. Si tienes dudas, contacta a tu vendedor o a la sucursal." }),
       t.nv ? h("p", { class: "meta", id: "nv", style: "font-size:.75rem;opacity:.7;margin-top:10px", text: "NV " + String(t.nv).slice(0, 30) }) : null);
   }
